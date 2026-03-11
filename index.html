@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hayden's Status Tracker</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --color-on: #22c55e;
+            --color-on-bg: rgba(34, 197, 94, 0.1);
+            --color-off: #ef4444;
+            --color-off-bg: rgba(239, 68, 68, 0.1);
+            --color-accent: #8b5cf6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            width: 100%;
+            background-color: var(--bg-card);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+
+        .header {
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            color: var(--text-main);
+            margin-bottom: 5px;
+        }
+
+        .uk-time {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .status-card {
+            padding: 40px 20px;
+            border-radius: 16px;
+            margin-bottom: 25px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .status-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 15px;
+        }
+
+        .status-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            letter-spacing: -1px;
+        }
+
+        .status-subtitle {
+            font-size: 1.1rem;
+            font-weight: 500;
+            opacity: 0.9;
+        }
+
+        .status-countdown {
+            margin-top: 15px;
+            font-size: 1rem;
+            font-weight: bold;
+            background: rgba(0,0,0,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        /* Dynamic Status Classes */
+        .is-on {
+            background-color: var(--color-on-bg);
+            border: 2px solid var(--color-on);
+            box-shadow: 0 0 30px rgba(34, 197, 94, 0.2);
+        }
+        .is-on .status-title { color: var(--color-on); }
+        .is-on .status-icon { color: var(--color-on); }
+
+        .is-off {
+            background-color: var(--color-off-bg);
+            border: 2px solid var(--color-off);
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.2);
+        }
+        .is-off .status-title { color: var(--color-off); }
+        .is-off .status-icon { color: var(--color-off); }
+
+        .schedule-section {
+            text-align: left;
+            background: rgba(0,0,0,0.2);
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .schedule-section h3 {
+            font-size: 1rem;
+            color: var(--color-accent);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .schedule-list {
+            list-style: none;
+        }
+
+        .schedule-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.95rem;
+        }
+
+        .schedule-item:last-child {
+            border-bottom: none;
+        }
+
+        .schedule-item.active {
+            color: var(--color-on);
+            font-weight: bold;
+        }
+
+        .schedule-item.active::after {
+            content: " (Now)";
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>Hayden's Status</h1>
+            <div class="uk-time">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <span id="currentTimeDisplay">Loading UK Time...</span>
+            </div>
+        </div>
+
+        <div id="statusCard" class="status-card is-off">
+            <div class="status-icon" id="statusIcon">
+                <!-- Icon injected via JS -->
+            </div>
+            <div class="status-title" id="statusTitle">Checking...</div>
+            <div class="status-subtitle" id="statusSubtitle"></div>
+            <div class="status-countdown" id="statusCountdown"></div>
+        </div>
+
+        <div class="schedule-section">
+            <h3>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                Today's Schedule
+            </h3>
+            <ul class="schedule-list" id="scheduleList">
+                <!-- Schedule injected via JS -->
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // 1. Define the "ON" intervals based on the rules provided in images
+        const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        
+        const scheduleData = {
+            Monday: [
+                ["07:40", "08:45"], // Morning before school
+                ["12:15", "13:15"], // Lunch Break
+                ["15:30", "19:00"]  // After school
+            ],
+            Tuesday: [
+                ["10:00", "19:00"]  // No school
+            ],
+            Wednesday: [
+                ["07:40", "08:45"], 
+                ["12:15", "13:15"], 
+                ["15:30", "19:00"]
+            ],
+            Thursday: [
+                ["07:40", "08:45"], 
+                ["12:15", "13:15"], 
+                ["15:30", "19:00"]
+            ],
+            Friday: [
+                ["07:40", "08:45"], 
+                ["12:15", "13:15"], 
+                ["15:30", "19:00"]
+            ],
+            Saturday: [
+                ["10:00", "19:00"]  // Weekend
+            ],
+            Sunday: [
+                ["10:00", "19:00"]  // Weekend
+            ]
+        };
+
+        // Helper to convert "HH:MM" to minutes past midnight
+        function parseTime(timeStr) {
+            const [h, m] = timeStr.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        // 2. Flatten the schedule into a linear 7-day timeline (0 to 10080 minutes)
+        const flatSchedule = [];
+        dayNames.forEach((day, dayIndex) => {
+            scheduleData[day].forEach(interval => {
+                const [startStr, endStr] = interval;
+                flatSchedule.push({
+                    dayIndex: dayIndex,
+                    dayName: day,
+                    startStr: startStr,
+                    endStr: endStr,
+                    startMin: parseTime(startStr),
+                    endMin: parseTime(endStr),
+                    absoluteStartMin: dayIndex * 1440 + parseTime(startStr),
+                    absoluteEndMin: dayIndex * 1440 + parseTime(endStr)
+                });
+            });
+        });
+
+        // SVG Icons
+        const iconOn = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>`;
+        const iconOff = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="17" y1="8" x2="23" y2="14"></line><line x1="23" y1="8" x2="17" y2="14"></line></svg>`;
+
+        // Helper to format remaining time nicely
+        function formatDuration(minutes) {
+            if (minutes < 1) return "less than a minute";
+            const h = Math.floor(minutes / 60);
+            const m = minutes % 60;
+            
+            let parts = [];
+            if (h > 0) parts.push(`${h} hr${h > 1 ? 's' : ''}`);
+            if (m > 0) parts.push(`${m} min${m > 1 ? 's' : ''}`);
+            
+            return parts.join(' ');
+        }
+
+        function getUKTimeInfo() {
+            const now = new Date();
+            
+            // Format time accurately using UK timezone
+            const formatter = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Europe/London',
+                weekday: 'long',
+                hour: 'numeric',
+                minute: 'numeric',
+                second: 'numeric',
+                hour12: false
+            });
+            
+            const parts = formatter.formatToParts(now);
+            let dayName = '', hour = 0, minute = 0, second = 0;
+            
+            for (const part of parts) {
+                if (part.type === 'weekday') dayName = part.value;
+                if (part.type === 'hour') hour = parseInt(part.value, 10);
+                if (part.type === 'minute') minute = parseInt(part.value, 10);
+                if (part.type === 'second') second = parseInt(part.value, 10);
+            }
+            
+            if (hour === 24) hour = 0; // Fix edge case in some browsers
+            
+            const dayIndex = dayNames.indexOf(dayName);
+            const displayString = `${dayName}, ${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}:${second.toString().padStart(2, '0')} UK Time`;
+
+            return { dayName, dayIndex, hour, minute, displayString };
+        }
+
+        function updateStatus() {
+            const timeInfo = getUKTimeInfo();
+            document.getElementById('currentTimeDisplay').textContent = timeInfo.displayString;
+
+            const currentAbsMin = timeInfo.dayIndex * 1440 + timeInfo.hour * 60 + timeInfo.minute;
+            
+            let isOnline = false;
+            let currentBlock = null;
+            let nextBlock = null;
+
+            // 1. Check if currently online
+            for (const block of flatSchedule) {
+                if (currentAbsMin >= block.absoluteStartMin && currentAbsMin < block.absoluteEndMin) {
+                    isOnline = true;
+                    currentBlock = block;
+                    break;
+                }
+            }
+
+            const statusCard = document.getElementById('statusCard');
+            const statusIcon = document.getElementById('statusIcon');
+            const statusTitle = document.getElementById('statusTitle');
+            const statusSubtitle = document.getElementById('statusSubtitle');
+            const statusCountdown = document.getElementById('statusCountdown');
+
+            if (isOnline) {
+                // Determine time left until OFF
+                const minsLeft = currentBlock.absoluteEndMin - currentAbsMin;
+                
+                statusCard.className = 'status-card is-on';
+                statusIcon.innerHTML = iconOn;
+                statusTitle.textContent = "Hayden is ON";
+                statusSubtitle.textContent = "Currently active or allowed on.";
+                statusCountdown.textContent = `Going offline in ${formatDuration(minsLeft)}`;
+                
+            } else {
+                // Find next ON block
+                let found = false;
+                for (const block of flatSchedule) {
+                    if (block.absoluteStartMin > currentAbsMin) {
+                        nextBlock = block;
+                        found = true;
+                        break;
+                    }
+                }
+                
+                // If no block found later this week, it must be the first block next week
+                let minsUntilNext = 0;
+                if (!found) {
+                    nextBlock = flatSchedule[0]; // First block of Sunday
+                    const endOfWeekAbsMin = 7 * 1440;
+                    minsUntilNext = (endOfWeekAbsMin - currentAbsMin) + nextBlock.absoluteStartMin;
+                } else {
+                    minsUntilNext = nextBlock.absoluteStartMin - currentAbsMin;
+                }
+
+                statusCard.className = 'status-card is-off';
+                statusIcon.innerHTML = iconOff;
+                statusTitle.textContent = "Hayden is OFF";
+                
+                let dayStr = nextBlock.dayName === timeInfo.dayName ? "Today" : nextBlock.dayName;
+                if (nextBlock.dayIndex === (timeInfo.dayIndex + 1) % 7) dayStr = "Tomorrow";
+
+                statusSubtitle.textContent = `Next on: ${dayStr} at ${nextBlock.startStr}`;
+                statusCountdown.textContent = `Back online in ${formatDuration(minsUntilNext)}`;
+            }
+
+            // Update Schedule List UI for current day
+            const scheduleList = document.getElementById('scheduleList');
+            scheduleList.innerHTML = '';
+            
+            const todaysBlocks = scheduleData[timeInfo.dayName];
+            if (todaysBlocks.length === 0) {
+                scheduleList.innerHTML = '<li class="schedule-item">No scheduled online time today.</li>';
+            } else {
+                todaysBlocks.forEach(interval => {
+                    const li = document.createElement('li');
+                    li.className = 'schedule-item';
+                    
+                    const startM = parseTime(interval[0]);
+                    const endM = parseTime(interval[1]);
+                    const currentM = timeInfo.hour * 60 + timeInfo.minute;
+                    
+                    if (currentM >= startM && currentM < endM) {
+                        li.className += ' active';
+                    }
+                    
+                    li.innerHTML = `<span>Allowed Time Block</span> <span>${interval[0]} - ${interval[1]}</span>`;
+                    scheduleList.appendChild(li);
+                });
+            }
+        }
+
+        // Initialize and run every second
+        updateStatus();
+        setInterval(updateStatus, 1000);
+
+    </script>
+</body>
+</html>
